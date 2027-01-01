@@ -1,0 +1,6 @@
+{
+  "name": "LensaHarga",
+  "description": "Pemindai objek kamera berbasis AI yang mengidentifikasi nama, kelangkaan, tingkat bahaya, fungsi, serta estimasi harga pasaran sesuai lokasi Anda.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

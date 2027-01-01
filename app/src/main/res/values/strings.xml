@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">LensaHarga</string>
+
+    <!-- Navigation -->
+    <string name="nav_scan">Pindai</string>
+    <string name="nav_history">Riwayat</string>
+
+    <!-- Scanner Screen -->
+    <string name="location_detecting">Mendeteksi lokasi…</string>
+    <string name="location_default_fallback">Indonesia (IDR)</string>
+    <string name="location_tap_to_set">Atur lokasi</string>
+    <string name="scanner_hint">Arahkan ke objek, lalu ketuk tombol pindai</string>
+    <string name="scanner_analyzing_title">Menganalisis objek…</string>
+    <string name="scanner_analyzing_subtitle">Menghitung kelangkaan, bahaya &amp; harga pasar lokal</string>
+    <string name="action_capture">Pindai objek</string>
+    <string name="action_pick_gallery">Pilih foto dari galeri</string>
+    <string name="action_toggle_flash">Nyalakan atau matikan lampu kilat</string>
+    <string name="action_switch_camera">Balik kamera</string>
+    <string name="action_detect_gps">Deteksi ulang lokasi GPS</string>
+
+    <!-- Camera Permission -->
+    <string name="camera_permission_title">Akses Kamera Diperlukan</string>
+    <string name="camera_permission_desc">LensaHarga membutuhkan kamera untuk memindai objek secara langsung, menampilkan kelangkaan, bahaya, fungsi, dan estimasi harga sesuai lokasi Anda.</string>
+    <string name="camera_permission_grant">Izinkan Kamera</string>
+    <string name="camera_permission_gallery">Gunakan Foto dari Galeri</string>
+    <string name="camera_unavailable_desc">Kamera tidak tersedia di perangkat ini. Anda tetap bisa memilih foto dari galeri untuk dipindai oleh AI.</string>
+
+    <!-- Location Sheet -->
+    <string name="location_sheet_title">Lokasi &amp; Penyesuaian Harga</string>
+    <string name="location_sheet_subtitle">Harga pasaran, mata uang, dan ketersediaan objek akan disesuaikan dengan tempat tinggal Anda.</string>
+    <string name="location_input_label">Kota / Wilayah / Negara</string>
+    <string name="location_input_placeholder">Contoh: Bandung, Indonesia</string>
+    <string name="location_currency_label">Mata Uang</string>
+    <string name="location_save">Simpan Lokasi</string>
+    <string name="location_use_gps">Deteksi GPS Otomatis</string>
+    <string name="location_presets_title">Pilihan Cepat</string>
+    <string name="location_gps_denied">Izin lokasi ditolak. Anda bisa memilih kota secara manual di bawah.</string>
+    <string name="location_gps_failed">Lokasi GPS belum tersedia. Coba di luar ruangan atau pilih manual.</string>
+
+    <!-- Result / Detail Screen -->
+    <string name="result_title">Hasil Pemindaian</string>
+    <string name="result_estimated_price">Estimasi Harga</string>
+    <string name="result_market_range">Harga Pasaran Lokal</string>
+    <string name="result_confidence">Akurasi %1$d%%</string>
+    <string name="result_rarity">Kelangkaan</string>
+    <string name="result_danger">Tingkat Bahaya</string>
+    <string name="result_function">Fungsi &amp; Kegunaan</string>
+    <string name="result_price_reason">Alasan Harga di Lokasi Ini</string>
+    <string name="result_rarity_reason">Alasan Kelangkaan</string>
+    <string name="result_danger_reason">Alasan Tingkat Bahaya</string>
+    <string name="result_safety_tip">Saran Keamanan</string>
+    <string name="result_key_facts">Fakta Menarik</string>
+    <string name="result_rescan">Pindai Lagi</string>
+    <string name="result_reprice">Sesuaikan Harga ke %1$s</string>
+    <string name="result_delete">Hapus</string>
+    <string name="result_back">Kembali</string>
+    <string name="result_location_basis">Disesuaikan untuk %1$s</string>
+    <string name="result_share">Bagikan</string>
+
+    <!-- History Screen -->
+    <string name="history_title">Riwayat Pindai</string>
+    <string name="history_subtitle">%1$d objek tersimpan di perangkat</string>
+    <string name="history_search_placeholder">Cari nama atau kategori…</string>
+    <string name="history_empty_title">Belum Ada Hasil Pindai</string>
+    <string name="history_empty_desc">Arahkan kamera ke benda, tanaman, elektronik, atau barang koleksi untuk melihat harga, kelangkaan, dan tingkat bahayanya.</string>
+    <string name="history_empty_cta">Mulai Memindai</string>
+    <string name="history_clear_all">Hapus Semua</string>
+    <string name="history_confirm_clear_title">Hapus semua riwayat?</string>
+    <string name="history_confirm_clear_desc">Semua hasil pemindaian yang tersimpan di perangkat ini akan dihapus permanen.</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="filter_all">Semua</string>
+    <string name="filter_rare">Langka+</string>
+    <string name="filter_danger">Waspada+</string>
+
+    <!-- Errors -->
+    <string name="error_title">Pemindaian Gagal</string>
+    <string name="error_retry">Coba Lagi</string>
+    <string name="error_dismiss">Tutup</string>
+    <string name="error_timeout">Waktu analisis habis. Periksa koneksi internet Anda lalu coba lagi.</string>
+    <string name="error_image_load">Gagal membaca gambar. Silakan pilih atau ambil foto lain.</string>
+</resources>
