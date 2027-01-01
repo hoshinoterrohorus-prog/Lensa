@@ -7,11 +7,11 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppDatabase
+import com.example.data.CloudinaryEnhancer
 import com.example.data.DefaultLocation
 import com.example.data.LocationHelper
 import com.example.data.LocationInfo
 import com.example.data.ObjectAnalyzer
-import com.example.data.PixelApiEnhancer
 import com.example.data.ScanEntity
 import com.example.data.ScanRepository
 import kotlinx.coroutines.CancellationException
@@ -52,7 +52,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private val repository = ScanRepository(application, database.scanDao())
     private val locationHelper = LocationHelper(application)
     private val analyzer = ObjectAnalyzer()
-    private val enhancer = PixelApiEnhancer()
+    private val enhancer = CloudinaryEnhancer()
 
     val allScans: StateFlow<List<ScanEntity>> = repository.allScans.stateIn(
         scope = viewModelScope,
@@ -212,7 +212,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                     _scanState.value = ScanUiState.Analyzing(
                         previewBitmap = rawBitmap,
                         statusLabel = "MEMPERBAGUS FOTO (AI ENHANCE)…",
-                        detailLabel = "Menajamkan resolusi & detail lewat PixelAPI sebelum dipindai",
+                        detailLabel = "Menajamkan warna & pencahayaan lewat Cloudinary AI sebelum dipindai",
                     )
                     enhancer.enhanceBitmap(rawBitmap)
                 } else {

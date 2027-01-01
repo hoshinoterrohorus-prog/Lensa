@@ -37,16 +37,27 @@ jobs:
             exit 1
           fi
 
-      - name: Configure optional PixelAPI secret
+      - name: Configure optional build secrets
         env:
-          PIXELAPI_KEY: ${{ secrets.PIXELAPI_KEY }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          APP_CHECK_FIXED_DEBUG_TOKEN: ${{ secrets.APP_CHECK_FIXED_DEBUG_TOKEN }}
         run: |
-          if [ -n "$PIXELAPI_KEY" ]; then
-            printf 'PIXELAPI_KEY=%s\n' "$PIXELAPI_KEY" > .env
-          fi
+          {
+            [ -n "$CLOUDINARY_CLOUD_NAME" ] && printf 'CLOUDINARY_CLOUD_NAME=%s\n' "$CLOUDINARY_CLOUD_NAME"
+            [ -n "$CLOUDINARY_API_KEY" ] && printf 'CLOUDINARY_API_KEY=%s\n' "$CLOUDINARY_API_KEY"
+            [ -n "$CLOUDINARY_API_SECRET" ] && printf 'CLOUDINARY_API_SECRET=%s\n' "$CLOUDINARY_API_SECRET"
+            [ -n "$APP_CHECK_FIXED_DEBUG_TOKEN" ] && printf 'APP_CHECK_FIXED_DEBUG_TOKEN=%s\n' "$APP_CHECK_FIXED_DEBUG_TOKEN"
+          } > .env || true
 
       - name: Ensure debug keystore exists
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
+          if [ ! -f debug.keystore ] && [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > debug.keystore
+          fi
           if [ ! -f debug.keystore ]; then
             keytool -genkey -v \
               -keystore debug.keystore \
