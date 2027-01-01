@@ -229,6 +229,9 @@ fun ScanDetailScreen(
                 ) {
                     StampTag(label = scan.rarityLevel, accentColor = rareAccent, filled = true)
                     StampTag(label = scan.dangerLevel, accentColor = hazardAccent, filled = false)
+                    if (scan.isEnhanced) {
+                        StampTag(label = "AI ENHANCE", accentColor = CarbonInk, filled = true)
+                    }
                 }
 
                 Spacer(Modifier.height(20.dp))

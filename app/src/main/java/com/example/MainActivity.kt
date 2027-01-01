@@ -134,6 +134,7 @@ fun LensaHargaApp(
     val currentLocation by viewModel.currentLocation.collectAsStateWithLifecycle()
     val isDetectingLocation by viewModel.isDetectingLocation.collectAsStateWithLifecycle()
     val locationMessage by viewModel.locationMessage.collectAsStateWithLifecycle()
+    val scanMode by viewModel.scanMode.collectAsStateWithLifecycle()
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
     val isRepricing by viewModel.isRepricing.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -208,9 +209,11 @@ fun LensaHargaApp(
             composable(ROUTE_SCANNER) {
                 ScannerScreen(
                     scanState = scanState,
+                    scanMode = scanMode,
                     currentLocation = currentLocation,
                     isDetectingLocation = isDetectingLocation,
                     contentPadding = innerPadding,
+                    onSelectScanMode = { viewModel.setScanMode(it) },
                     onOpenLocationSheet = { showLocationSheet = true },
                     onCaptureBitmap = { bitmap, rotation ->
                         viewModel.analyzeCapturedBitmap(bitmap, rotation)

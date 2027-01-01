@@ -25,6 +25,7 @@ data class ScanEntity(
     val locationLabel: String,
     val imagePath: String,
     val scannedAt: Long = System.currentTimeMillis(),
+    val isEnhanced: Boolean = false,
 ) {
     val keyFacts: List<String>
         get() = keyFactsJoined

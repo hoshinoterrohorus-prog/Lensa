@@ -11,6 +11,7 @@ import com.example.data.DefaultLocation
 import com.example.data.LocationHelper
 import com.example.data.LocationInfo
 import com.example.data.ObjectAnalyzer
+import com.example.data.PixelApiEnhancer
 import com.example.data.ScanEntity
 import com.example.data.ScanRepository
 import kotlinx.coroutines.CancellationException
@@ -24,9 +25,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+enum class ScanMode {
+    DEFAULT,
+    AI_ENHANCE,
+}
+
 sealed interface ScanUiState {
     data object Idle : ScanUiState
-    data class Analyzing(val previewBitmap: Bitmap?) : ScanUiState
+    data class Analyzing(
+        val previewBitmap: Bitmap?,
+        val statusLabel: String = "MENGKATALOGKAN OBJEK…",
+        val detailLabel: String? = null,
+    ) : ScanUiState
     data class Error(val message: String, val lastBitmap: Bitmap? = null) : ScanUiState
 }
 
@@ -42,6 +52,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private val repository = ScanRepository(application, database.scanDao())
     private val locationHelper = LocationHelper(application)
     private val analyzer = ObjectAnalyzer()
+    private val enhancer = PixelApiEnhancer()
 
     val allScans: StateFlow<List<ScanEntity>> = repository.allScans.stateIn(
         scope = viewModelScope,
@@ -57,6 +68,9 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     private val _locationMessage = MutableStateFlow<String?>(null)
     val locationMessage: StateFlow<String?> = _locationMessage.asStateFlow()
+
+    private val _scanMode = MutableStateFlow(ScanMode.DEFAULT)
+    val scanMode: StateFlow<ScanMode> = _scanMode.asStateFlow()
 
     private val _scanState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
     val scanState: StateFlow<ScanUiState> = _scanState.asStateFlow()
@@ -86,6 +100,10 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun observeScan(scanId: Long) = repository.observeById(scanId)
+
+    fun setScanMode(mode: ScanMode) {
+        _scanMode.value = mode
+    }
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
@@ -156,7 +174,10 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     fun analyzeGalleryUri(uri: Uri) {
         viewModelScope.launch {
-            _scanState.value = ScanUiState.Analyzing(null)
+            _scanState.value = ScanUiState.Analyzing(
+                previewBitmap = null,
+                statusLabel = "MEMUAT FOTO…",
+            )
             val bitmap = repository.loadBitmapFromUri(uri)
             if (bitmap == null) {
                 _scanState.value = ScanUiState.Error("Gagal membaca gambar. Silakan pilih foto lain.")
@@ -179,15 +200,33 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         _scanState.value = ScanUiState.Idle
     }
 
-    private fun runAnalysis(bitmap: Bitmap) {
-        lastAnalyzedBitmap = bitmap
+    private fun runAnalysis(rawBitmap: Bitmap) {
+        lastAnalyzedBitmap = rawBitmap
         val location = _currentLocation.value
-        _scanState.value = ScanUiState.Analyzing(bitmap)
+        val selectedMode = _scanMode.value
+        val useEnhance = selectedMode == ScanMode.AI_ENHANCE
 
         viewModelScope.launch {
             try {
-                val result = analyzer.analyzeObject(bitmap, location)
-                val savedPath = repository.saveBitmapToInternal(bitmap)
+                val bitmapForScan = if (useEnhance) {
+                    _scanState.value = ScanUiState.Analyzing(
+                        previewBitmap = rawBitmap,
+                        statusLabel = "MEMPERBAGUS FOTO (AI ENHANCE)…",
+                        detailLabel = "Menajamkan resolusi & detail lewat PixelAPI sebelum dipindai",
+                    )
+                    enhancer.enhanceBitmap(rawBitmap)
+                } else {
+                    rawBitmap
+                }
+
+                _scanState.value = ScanUiState.Analyzing(
+                    previewBitmap = bitmapForScan,
+                    statusLabel = "MENGKATALOGKAN OBJEK…",
+                    detailLabel = "Menghitung harga pasaran ${location.city.ifBlank { location.displayLabel }}, kelangkaan & tingkat bahaya",
+                )
+
+                val result = analyzer.analyzeObject(bitmapForScan, location)
+                val savedPath = repository.saveBitmapToInternal(bitmapForScan)
                 val entity = ScanEntity(
                     name = result.name,
                     category = result.category,
@@ -207,6 +246,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                     confidencePercent = result.confidencePercent,
                     locationLabel = location.displayLabel,
                     imagePath = savedPath,
+                    isEnhanced = useEnhance,
                 )
                 val insertedId = repository.insert(entity)
                 _scanState.value = ScanUiState.Idle
@@ -215,15 +255,15 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 Log.e(TAG, "AI analysis timed out", e)
                 _scanState.value = ScanUiState.Error(
                     message = "Waktu analisis habis. Periksa koneksi internet Anda lalu coba lagi.",
-                    lastBitmap = bitmap,
+                    lastBitmap = rawBitmap,
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "AI analysis failed", e)
+                Log.e(TAG, "Scan pipeline failed", e)
                 _scanState.value = ScanUiState.Error(
-                    message = e.localizedMessage ?: "Analisis AI gagal. Pastikan koneksi aktif lalu coba lagi.",
-                    lastBitmap = bitmap,
+                    message = e.localizedMessage ?: "Analisis gagal. Pastikan koneksi aktif lalu coba lagi.",
+                    lastBitmap = rawBitmap,
                 )
             }
         }

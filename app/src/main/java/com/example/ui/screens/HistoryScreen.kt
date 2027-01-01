@@ -443,6 +443,9 @@ private fun LedgerHistoryRow(
                 if (scan.isCautionOrAbove) {
                     StampTag(label = scan.dangerLevel, accentColor = hazardColor, filled = true)
                 }
+                if (scan.isEnhanced) {
+                    StampTag(label = "HD", accentColor = CarbonInk, filled = false)
+                }
             }
         }
 

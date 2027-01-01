@@ -37,6 +37,14 @@ jobs:
             exit 1
           fi
 
+      - name: Configure optional PixelAPI secret
+        env:
+          PIXELAPI_KEY: ${{ secrets.PIXELAPI_KEY }}
+        run: |
+          if [ -n "$PIXELAPI_KEY" ]; then
+            printf 'PIXELAPI_KEY=%s\n' "$PIXELAPI_KEY" > .env
+          fi
+
       - name: Ensure debug keystore exists
         run: |
           if [ ! -f debug.keystore ]; then

@@ -70,10 +70,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -82,6 +84,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.LocationInfo
+import com.example.getStoredAppCheckDebugToken
+import com.example.ui.ScanMode
 import com.example.ui.ScanUiState
 import com.example.ui.components.RangefinderFrame
 import com.example.ui.theme.BonePaper
@@ -96,9 +100,11 @@ private const val TAG = "ScannerScreen"
 @Composable
 fun ScannerScreen(
     scanState: ScanUiState,
+    scanMode: ScanMode,
     currentLocation: LocationInfo,
     isDetectingLocation: Boolean,
     contentPadding: PaddingValues,
+    onSelectScanMode: (ScanMode) -> Unit,
     onOpenLocationSheet: () -> Unit,
     onCaptureBitmap: (android.graphics.Bitmap, Int) -> Unit,
     onPickGalleryUri: (android.net.Uri) -> Unit,
@@ -306,7 +312,8 @@ fun ScannerScreen(
                 }
             }
 
-            // Minimal Analyzing Readout Strip (no glowing neon laser)
+            // Minimal Analyzing Readout Strip (two-stage label for AI Enhance -> Catalog)
+            val analyzingState = scanState as? ScanUiState.Analyzing
             androidx.compose.animation.AnimatedVisibility(
                 visible = isAnalyzing,
                 enter = fadeIn(),
@@ -326,12 +333,12 @@ fun ScannerScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "MENGKATALOGKAN OBJEK…",
+                            text = analyzingState?.statusLabel ?: "MENGKATALOGKAN OBJEK…",
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White,
                         )
                         Text(
-                            text = currentLocation.currencyCode,
+                            text = if (scanMode == ScanMode.AI_ENHANCE) "ENHANCE" else currentLocation.currencyCode,
                             style = MaterialTheme.typography.labelMedium,
                             color = SignalVermilion,
                         )
@@ -346,7 +353,8 @@ fun ScannerScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Menghitung harga pasaran ${currentLocation.city.ifBlank { currentLocation.displayLabel }}, kelangkaan & tingkat bahaya",
+                        text = analyzingState?.detailLabel
+                            ?: "Menghitung harga pasaran ${currentLocation.city.ifBlank { currentLocation.displayLabel }}, kelangkaan & tingkat bahaya",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.65f),
                     )
@@ -364,6 +372,14 @@ fun ScannerScreen(
                     .padding(14.dp),
             ) {
                 val errorMsg = (scanState as? ScanUiState.Error)?.message.orEmpty()
+                val isAppCheckError = errorMsg.contains("App Check", ignoreCase = true) ||
+                    errorMsg.contains("403")
+                val debugToken = remember(errorMsg) {
+                    if (isAppCheckError) getStoredAppCheckDebugToken(context) else null
+                }
+                val clipboard = LocalClipboardManager.current
+                var tokenCopied by remember(debugToken) { mutableStateOf(false) }
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -401,22 +417,68 @@ fun ScannerScreen(
                             )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = onRetryScan,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("retry_scan_button"),
-                        shape = RoundedCornerShape(3.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CarbonInk,
-                            contentColor = BonePaper,
-                        ),
-                    ) {
+                    if (!debugToken.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "COBA LAGI",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "DEBUG TOKEN (daftarkan di Firebase App Check):",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = debugToken,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CarbonInk,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(com.example.ui.theme.SandLedger)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = onRetryScan,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("retry_scan_button"),
+                            shape = RoundedCornerShape(3.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CarbonInk,
+                                contentColor = BonePaper,
+                            ),
+                        ) {
+                            Text(
+                                text = "COBA LAGI",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        if (!debugToken.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(debugToken))
+                                    tokenCopied = true
+                                },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("copy_debug_token_button"),
+                                shape = RoundedCornerShape(3.dp),
+                                border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
+                                    brush = SolidColor(CarbonInk),
+                                ),
+                            ) {
+                                Text(
+                                    text = if (tokenCopied) "TERSALIN" else "SALIN TOKEN",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = CarbonInk,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -433,9 +495,71 @@ fun ScannerScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MatteShutterBlack)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // Rangefinder Mode Selector: DEFAULT vs AI ENHANCE
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 14.dp),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .border(1.dp, MatteShutterHairline, RoundedCornerShape(3.dp))
+                        .background(MatteShutterSurface),
+                ) {
+                    val isDefault = scanMode == ScanMode.DEFAULT
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .background(if (isDefault) BonePaper else Color.Transparent)
+                            .clickable(enabled = !isAnalyzing) { onSelectScanMode(ScanMode.DEFAULT) }
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
+                            .testTag("mode_default_button"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "DEFAULT",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isDefault) CarbonInk else Color.White.copy(alpha = 0.65f),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(48.dp)
+                            .background(MatteShutterHairline),
+                    )
+                    val isEnhance = scanMode == ScanMode.AI_ENHANCE
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .background(if (isEnhance) SignalVermilion else Color.Transparent)
+                            .clickable(enabled = !isAnalyzing) { onSelectScanMode(ScanMode.AI_ENHANCE) }
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
+                            .testTag("mode_enhance_button"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (!isEnhance) {
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(SignalVermilion),
+                            )
+                        }
+                        Text(
+                            text = "AI ENHANCE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isEnhance) Color.White else Color.White.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
