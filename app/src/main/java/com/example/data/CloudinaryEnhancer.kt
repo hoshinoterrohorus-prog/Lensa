@@ -31,9 +31,9 @@ class CloudinaryEnhancer {
         .build()
 
     suspend fun enhanceBitmap(source: Bitmap): Bitmap = withContext(Dispatchers.IO) {
-        val cloudName = BuildConfig.CLOUDINARY_CLOUD_NAME.trim()
-        val apiKey = BuildConfig.CLOUDINARY_API_KEY.trim()
-        val apiSecret = BuildConfig.CLOUDINARY_API_SECRET.trim()
+        val cloudName = BuildConfig.CLOUDINARY_CLOUD_NAME.trim().trim('"')
+        val apiKey = BuildConfig.CLOUDINARY_API_KEY.trim().trim('"')
+        val apiSecret = BuildConfig.CLOUDINARY_API_SECRET.trim().trim('"')
 
         val missing = buildList {
             if (cloudName.isEmpty() || cloudName == PLACEHOLDER_CLOUD) add("CLOUDINARY_CLOUD_NAME")
@@ -90,7 +90,7 @@ class CloudinaryEnhancer {
                 val detail = extractErrorMessage(bodyString)
                 throw IOException(
                     when (response.code) {
-                        401, 403 -> "Autentikasi Cloudinary gagal (${response.code}). Periksa cloud name, API key, dan API secret."
+                        401, 403 -> "Cloudinary ditolak (${response.code})${if (detail.isNotBlank()) ": $detail" else ". Periksa cloud name, API key, dan API secret."}"
                         404 -> "Cloud name Cloudinary '$cloudName' tidak ditemukan."
                         else -> "Cloudinary AI Enhance gagal (${response.code})${if (detail.isNotBlank()) ": $detail" else "."}"
                     }
@@ -151,7 +151,7 @@ class CloudinaryEnhancer {
 
     companion object {
         private const val TAG = "CloudinaryEnhancer"
-        private const val ENHANCE_TRANSFORMATION = "e_enhance/q_auto:best"
+        private const val ENHANCE_TRANSFORMATION = "e_improve:50,e_sharpen:60,q_auto:best"
         private const val PLACEHOLDER_CLOUD = "YOUR_CLOUDINARY_CLOUD_NAME"
         private const val PLACEHOLDER_KEY = "YOUR_CLOUDINARY_API_KEY"
         private const val PLACEHOLDER_SECRET = "YOUR_CLOUDINARY_API_SECRET"

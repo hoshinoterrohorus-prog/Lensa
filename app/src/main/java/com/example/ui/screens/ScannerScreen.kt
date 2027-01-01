@@ -372,8 +372,7 @@ fun ScannerScreen(
                     .padding(14.dp),
             ) {
                 val errorMsg = (scanState as? ScanUiState.Error)?.message.orEmpty()
-                val isAppCheckError = errorMsg.contains("App Check", ignoreCase = true) ||
-                    errorMsg.contains("403")
+                val isAppCheckError = errorMsg.contains("App Check", ignoreCase = true)
                 val debugToken = remember(errorMsg) {
                     if (isAppCheckError) getStoredAppCheckDebugToken(context) else null
                 }
