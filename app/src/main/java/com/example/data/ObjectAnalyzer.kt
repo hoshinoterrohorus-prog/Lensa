@@ -124,12 +124,22 @@ class ObjectAnalyzer {
             )
         }
 
-        val rawJson = runWithFallback { model ->
-            val buffer = StringBuilder()
-            model.generateContentStream(prompt).collect { chunk ->
-                buffer.append(chunk.text.orEmpty())
+        val rawJson = try {
+            runWithFallback { model ->
+                val buffer = StringBuilder()
+                model.generateContentStream(prompt).collect { chunk ->
+                    buffer.append(chunk.text.orEmpty())
+                }
+                buffer.toString()
             }
-            buffer.toString()
+        } catch (e: IllegalStateException) {
+            if (e.message.orEmpty().contains("FirebaseApp is not initialized", ignoreCase = true)) {
+                throw IllegalStateException(
+                    "Konfigurasi Firebase (app/google-services.json) tidak ditemukan di APK ini. Pastikan file app/google-services.json ada di repo GitHub lalu build ulang APK.",
+                    e,
+                )
+            }
+            throw e
         }
 
         if (rawJson.isBlank()) {
